@@ -18,7 +18,7 @@ doctype (created idempotently by the setup CLI — no Frappe app install needed)
 > deprecated (the `frappe/non_profit` app is archived; doctypes removed from
 > core ERPNext in v15+), and Frappe CRM isn't installed on the instance. So we
 > use core CRM doctypes + one custom doctype. Infra for the instance itself is
-> now IaC at [`GliaX/helm-erpnext`](https://github.com/GliaX/helm-erpnext).
+> now IaC at [`GliaX/erpnext-helm`](https://github.com/GliaX/erpnext-helm).
 
 ## Architecture
 
@@ -103,7 +103,7 @@ glia-sync-send-test --keep       # ...keep it for inspection in the UI
 ```
 
 > The setup/send-test CLIs **write** to ERPNext. Take a DB backup first
-> (see [`GliaX/helm-erpnext`](https://github.com/GliaX/helm-erpnext) README).
+> (see [`GliaX/erpnext-helm`](https://github.com/GliaX/erpnext-helm) README).
 
 ## LaunchGood import
 

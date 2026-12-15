@@ -29,8 +29,8 @@ ERPNext 16.30 / Frappe 16.29 / Frappe CRM 1.80
 ### Repos
 | Repo | Visibility | Purpose |
 |---|---|---|
-| `GliaX/glia-shopify-erpnext` | private | Sync code + Dockerfile + CI (builds `ghcr.io/gliax/sync`) |
-| `GliaX/helm-erpnext` | private | ERPNext helm-as-code + CronJob manifests + secrets templates |
+| `GliaX/erpnext-shopify-migration` | private | Sync code + Dockerfile + CI (builds `ghcr.io/gliax/sync`) |
+| `GliaX/erpnext-helm` | private | ERPNext helm-as-code + CronJob manifests + secrets templates |
 
 ### Key files
 - **glia-shopify-erpnext:**
@@ -424,7 +424,7 @@ CLIs live in `src/glia_shopify_sync/shop/`; architecture & phase tracker are in
 
 ### 12.1 What's installed (custom image)
 `asset.glia.org` originally shipped with E Commerce stripped out. The custom
-image (`GliaX/helm-erpnext` Dockerfile, tag `v16.30.0-crm-v1.80.0-ecommerce2`)
+image (`GliaX/erpnext-helm` Dockerfile, tag `v16.30.0-crm-v1.80.0-ecommerce2`)
 bundles three apps on top of `frappe/erpnext:v16.30.0`:
 - **`frappe/payments`** (version-16) — payment plumbing; webshop depends on it.
 - **`frappe/webshop`** (version-16) — E Commerce app (`Website Item`,

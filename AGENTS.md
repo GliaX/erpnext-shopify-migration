@@ -141,7 +141,7 @@ User-confirmed scope for the migration (do not re-litigate): **full replacement*
 `asset.glia.org` originally shipped with E Commerce **stripped out** (custom
 `ghcr.io/gliax/erpnext` image had only frappe/erpnext/crm; the `shopping_cart/`
 module was an empty shell). E Commerce was enabled by bundling two extracted
-apps into the image (`GliaX/helm-erpnext` Dockerfile, tag
+apps into the image (`GliaX/erpnext-helm` Dockerfile, tag
 `v16.30.0-crm-v1.80.0-ecommerce`):
   * **`frappe/payments`** (version-16) — payment plumbing; webshop depends on it.
   * **`frappe/webshop`** (version-16) — the E Commerce app (provides `Website

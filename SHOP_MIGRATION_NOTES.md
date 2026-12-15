@@ -17,9 +17,9 @@
 | **Two repos** | `glia-shopify-erpnext` = the sync toolkit (this repo). `helm-erpnext` = the ERPNext image/helm chart (infra). |
 | **Custom image** | `ghcr.io/gliax/erpnext:v16.30.0-crm-v1.80.0-emailbuilder5-guestcheckout6-donations8-ops7` (frappe + erpnext + crm + payments + webshop + email builder + guest checkout + donations + ops). **Deployed.** |
 | **E Commerce** | Installed (webshop + payments apps). Storefront live at `/all-products`. |
-| **Guest checkout** | `glia_guest_checkout` 0.0.2 — <https://github.com/GliaX/glia-guest-checkout>. Anonymous cart + checkout at `/guest_cart`. **Deployed & tested.** |
-| **Recurring gifts** | `glia_donations` 0.3.1 — <https://github.com/GliaX/glia-donations>. Stripe Billing subscriptions, webhook → `Donation` + optional ledger booking, `/recurring_donation` cancel page. **Deployed & tested.** |
-| **Ops** | `glia_ops` 0.1.6 — <https://github.com/GliaX/glia-ops>. Backup alerting, Shopify→ERPNext redirect generator, cutover readiness report. **Deployed.** |
+| **Guest checkout** | `glia_guest_checkout` 0.0.2 — <https://github.com/GliaX/erpnext-glia-guest-checkout>. Anonymous cart + checkout at `/guest_cart`. **Deployed & tested.** |
+| **Recurring gifts** | `glia_donations` 0.3.1 — <https://github.com/GliaX/erpnext-glia-donations>. Stripe Billing subscriptions, webhook → `Donation` + optional ledger booking, `/recurring_donation` cancel page. **Deployed & tested.** |
+| **Ops** | `glia_ops` 0.1.6 — <https://github.com/GliaX/erpnext-glia-ops>. Backup alerting, Shopify→ERPNext redirect generator, cutover readiness report. **Deployed.** |
 | **Backups** | CronJob `erpnext-backup`, 03:30 daily, off-cluster to Nextcloud, restore proven. See `helm-erpnext/backup/README.md`. **Live.** |
 | **Phase 1 Catalog** | 29 active products → 200 Items, 171 variants, 189 prices, 29 Website Items (23 with images). |
 | **Phase 2 Shipping** | No-op (Shopify has 30 zones, 0 rates — merch is POD-fulfilled). |
@@ -34,7 +34,7 @@
 The old "commit before doing anything else" warning is resolved: the working
 tree is clean and Phases 1/3/4/5 (+ LaunchGood) are on `main` (shop-migration
 work through `364d1db`), remote
-`git@github.com:GliaX/glia-shopify-erpnext.git`. The image tag is now
+`git@github.com:GliaX/erpnext-shopify-migration.git`. The image tag is now
 `ghcr.io/gliax/erpnext:v16.30.0-crm-v1.80.0-emailbuilder5`.
 
 ### Next phase: staging + cutover plan
@@ -63,7 +63,7 @@ Upstream webshop has no guest checkout (open issue
 on `contact_email = frappe.session.user`, so anonymous shoppers are redirected
 to `/login`. We wrote our own app instead of patching webshop:
 
-- Repo: <https://github.com/GliaX/glia-guest-checkout> (public, Frappe app
+- Repo: <https://github.com/GliaX/erpnext-glia-guest-checkout> (public, Frappe app
   `glia_guest_checkout` 0.0.2), baked into the image by
   `helm-erpnext/Dockerfile` (`GUEST_CHECKOUT_REPO` / `_BRANCH`) — a new commit
   there needs a **new image tag**, not just a bench reload.
@@ -422,7 +422,7 @@ shows the RC account), and shipping is taxable once shipping charges exist
 ### Recurring gifts — DONE (2026-11-15)
 
 Monthly donations bill through Stripe Billing via a second app,
-`glia_donations` (<https://github.com/GliaX/glia-donations>, tag `v0.1.3`):
+`glia_donations` (<https://github.com/GliaX/erpnext-glia-donations>, tag `v0.1.3`):
 
 - Doctypes `Recurring Donation` (status/Stripe ids/totals/cancel token) and
   `Donation Settings` (single). The app only *adds* fields to the DB-level
