@@ -684,3 +684,4 @@ either stop (Shopify gone) or flip direction (ERPNext → nowhere). Out of scope
 until Phase 6 lands.
 * Footer is compacted at tablet/phone widths (Shopify-like density): tablet 630→324px, phone 664→445px; links sit beside the logo above 640px and stack into two columns below it.
 * Donation bar is single-line at all widths (55px tall; tablet keeps the lead sentence, phone drops it and keeps Monthly / amount / Donate), matching Shopify's compact header.
+* Shop search on a non-existent term (e.g. `?search=claxon`) no longer flickers: `apply()` counted the `.glia-shop-empty` paragraph as a visible grid child, so it alternately removed and re-added the message, re-triggering its own MutationObserver. It now counts only real product cards (verified: zero mutations over 3s, one empty message, stethoscope search still shows 1 result).
