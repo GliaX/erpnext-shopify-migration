@@ -263,6 +263,18 @@ Missing: **dimensions** — Shopify has no L×W×H fields at all — and **Canad
 access** (developer-portal OAuth client + customer/contract number) before live rating
 can be wired at checkout. See OpenProject WP #1192 (Shopify to ERPNext Website Migration).
 
+### Dr. Nehal Al Tarhuni's Iftar page rebuilt (2026-12-08)
+
+* `/dr-nehal-al-tarhuni-s-iftar` now matches the Shopify page: split hero (Iftar banner +
+  teal "Support Glia: Medical Solidarity with Palestine" panel), side-by-side One Time and
+  Monthly Donation cards on the #f6f8f7 band, and the full story with alternating teal
+  text/image rows.
+* Donation forms are functional: one-time gifts use the $1 custom amount × "Multiply your
+  impact" pattern (as Shopify does) or preset amounts and go to the cart; monthly uses the
+  Stripe recurring flow. Charged in CAD (noted on cards).
+* Story text was rebuilt from the live page preserving links/lists; campaign images
+  (banner + Glia4Gaza_Fundraiser_Image_1–4) are self-hosted in ERPNext. Snapshot at
+  `erpnext-glia-theme/page-dr-nehal-al-tarhuni-s-iftar.html`.
 ### Restoring Care in Gaza campaign page rebuilt (2026-12-08)
 
 * `/restoring-care-in-gaza` now matches the Shopify page structure: two-column hero
