@@ -142,7 +142,15 @@ glia-sync-launchgood campaigns             # list the org's 57 campaigns
 glia-sync-launchgood sync --dry-run --dump-dir dump/   # fetch + save raw JSON, no writes
 glia-sync-launchgood sync                  # write Contacts + Donations (idempotent)
 glia-sync-launchgood sync --since 2026-01-01 --campaign-id 367369  # filtered
+glia-sync-launchgood-health                # is the import still running? (exit 1 = stale)
 ```
+
+The import runs as a systemd user timer **on courage (192.168.1.2)**, not in the
+cluster (LaunchGood 403s the cluster's egress). `glia-sync-launchgood-health`
+is the alarm: it reads the newest LaunchGood Donation `creation` in ERPNext and
+exits 1 (printing the `--since` date to recover from) when that is older than
+`--max-age-hours` (default 36). On courage an hourly timer pushes it to Uptime
+Kuma monitor #13, so a silent stall emails.
 
 Known gaps: donor records have no phone (recurring subscribers have phone +
 address via `/v4/accounts/{id}/recurring-plans/subscribers` — not yet

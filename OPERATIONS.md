@@ -162,13 +162,18 @@ safety rules apply:
 ### LaunchGood (glia-sync-launchgood)
 
 No public API: it scrapes LaunchGood's internal v3/v4 endpoints with a browser
-session token. Since 2026-12-03 it runs as CronJob `glia-launchgood-sync`
-(daily 07:15 UTC) with `sync --since-days 14`:
+session token. Since 2026-12-03 it runs as a **systemd user timer on `courage`
+(192.168.1.2)**, NOT a k8s CronJob — LaunchGood's Cloudflare edge 403s the
+cluster's egress. Unit `~/.config/systemd/user/glia-launchgood-sync.timer`,
+daily **07:15 UTC**, `sync --since-days 14`, env in
+`~/.config/glia-sync/launchgood.env`. (The `glia-launchgood-sync` CronJob was
+created and removed again for that reason — don't recreate it.)
 
-- **Token:** `LAUNCHGOOD_ACCESS_TOKEN` in `secret/glia-sync-secrets`. Copy it
-  from a logged-in browser: `copy(localStorage.getItem('token'))`. There is no
-  refresh flow — when it expires the Job fails with 401; mint a new one and
-  update the secret.
+- **Token:** `LAUNCHGOOD_ACCESS_TOKEN`, in `secret/glia-sync-secrets` and on
+  courage in `~/.config/glia-sync/launchgood.env`. Copy it from a logged-in
+  browser: `copy(localStorage.getItem('token'))`. There is **no refresh flow**
+  — when it expires the run fails with 401; mint a new one and update both
+  places.
 - **Account:** `launchgood.account_id: "9657"`. The v4 `/auth/session` endpoint
   was removed upstream, so the account id must be configured, not discovered.
 - **Donor identity:** the per-campaign Donor Report CSV is preferred (email,
@@ -177,6 +182,37 @@ session token. Since 2026-12-03 it runs as CronJob `glia-launchgood-sync`
 - **Campaign skip:** with `--since-days`, campaigns whose newest gift predates
   the window are skipped after one cheap probe, so a run takes ~20 s instead of
   generating ~58 donor reports.
+
+- **Staleness guard:** `glia-sync-launchgood-health` reads the newest
+  LaunchGood Donation `creation` from ERPNext and exits 1 when it is older than
+  `--max-age-hours` (default 36); it prints the `--since` date a recovery run
+  needs. On courage, `glia-launchgood-health.timer` runs it hourly and pushes
+  the result to Uptime Kuma monitor #13 "LaunchGood -> ERPNext sync staleness"
+  (push type, linked to the email notification), so a stall emails instead of
+  being silent.
+- **Catch-up window:** `resolve_date_from()` widens a `--since-days` window to
+  the newest imported LaunchGood creation (never narrows an explicit `--since`),
+  so a run after an outage does not lose gifts older than the fixed window.
+
+### Incident 2026-12-15 → 2026-12-31 — silent LaunchGood stall (OpenProject #1579)
+
+The LaunchGood systemd timer on courage resumed **inactive** after the host's
+15 Dec reboot (it was enabled, but timers.target did not start it). Nothing
+imported from 14 Dec 02:17 EST until 31 Dec, and nothing reported it: no failed
+job, no Error Log row, no missing record. Worse, the scheduled `--since-days 14`
+would only have looked back two weeks on the re-armed run. When re-armed, the
+stored browser token had **expired (401)**, so recovery needs a fresh
+`localStorage.token` — copy it from a logged-in browser and update
+`~/.config/glia-sync/launchgood.env` AND `secret/glia-sync-secrets`. Then:
+
+```bash
+glia-sync-launchgood sync --since 2026-12-15    # the guard prints this date
+```
+
+**Lesson:** an out-of-cluster timer that stops is invisible to ERPNext; check
+the guard first (`glia-sync-launchgood-health`) and re-arm the timer
+(`systemctl --user start glia-launchgood-sync.timer`) after every courage
+reboot.
 
 ### Incident 2026-12-03 — 51+ missing donations (OpenProject #1299)
 
