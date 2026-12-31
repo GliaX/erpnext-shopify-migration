@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import datetime
 import json
 
-from glia_shopify_sync.launchgood_sync import sync_launchgood
+from glia_shopify_sync.launchgood_sync import resolve_date_from, sync_launchgood
 
 DONOR = {
     "donorName": "Amina Yusuf",
@@ -297,3 +298,62 @@ def test_csv_row_without_email_and_ambiguous_name_still_gets_name_contact(fake_f
     contacts = [d for d in fake_frappe.inserted if d["doctype"] == "Contact"]
     assert len(contacts) == 1
     assert contacts[0]["shopify_customer_id"].startswith("launchgood:name:")
+
+
+# --- catch-up window after a stalled import (WP #1579) -------------------
+#
+# The scheduled run used `--since-days 14`.  When the timer was dead for longer
+# than the window (Dec 2026: dead 2026-12-15 -> 2026-12-31 = 16 days), the
+# re-armed run would only look back 14 days and silently drop the older part
+# of the gap.  `resolve_date_from` widens the window to cover the cursor.
+
+
+class _DonationCursorFrappe:
+    """FakeFrappeClient that honors the newest-creation query."""
+
+    def __init__(self, creation: str | None = None, *, fail: bool = False) -> None:
+        self.creation = creation
+        self.fail = fail
+
+    def get_list(self, doctype, *, fields=None, filters=None, order_by=None, page_length=1):
+        if self.fail:
+            from glia_shopify_sync.frappe_client import FrappeError
+
+            raise FrappeError("boom")
+        if self.creation is None:
+            return []
+        return [{"creation": self.creation}]
+
+
+def test_resolve_date_from_widens_since_days_to_cover_the_gap():
+    """Timer dead since Dec 15, re-armed Dec 31 -> window must go back to the gap."""
+
+    frappe = _DonationCursorFrappe("2026-12-14 02:18:00")
+    date_from = resolve_date_from(frappe, since=None, since_days=14, today=datetime.date(2026, 12, 31))
+    # 14-day window would have started 2026-12-17; cursor steps back to Dec 13.
+    assert date_from == "2026-12-13"
+
+
+def test_resolve_date_from_keeps_since_days_when_no_rows_yet():
+
+    frappe = _DonationCursorFrappe(None)
+    assert resolve_date_from(frappe, since=None, since_days=14, today=datetime.date(2026, 12, 31)) == "2026-12-17"
+
+
+def test_resolve_date_from_explicit_since_always_wins():
+
+    frappe = _DonationCursorFrappe("2026-12-14 02:18:00")
+    assert resolve_date_from(frappe, since="2026-01-01", since_days=14) == "2026-01-01"
+
+
+def test_resolve_date_from_cursor_failure_falls_back_to_window():
+
+    frappe = _DonationCursorFrappe(fail=True)
+    assert resolve_date_from(frappe, since=None, since_days=14, today=datetime.date(2026, 12, 31)) == "2026-12-17"
+
+
+def test_resolve_date_from_cursor_never_narrows_a_backfill_window():
+    """An earlier fixed window (e.g. a backfill) is not pulled forward by the cursor."""
+
+    frappe = _DonationCursorFrappe("2026-12-30 02:18:00")
+    assert resolve_date_from(frappe, since=None, since_days=400, today=datetime.date(2026, 12, 31)) == "2025-11-26"

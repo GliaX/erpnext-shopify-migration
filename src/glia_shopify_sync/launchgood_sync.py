@@ -502,6 +502,66 @@ def _cmd_campaigns(args: argparse.Namespace) -> int:
     return 0
 
 
+def resolve_date_from(
+    frappe: FrappeClient,
+    *,
+    since: str | None,
+    since_days: int | None,
+    today: datetime.date | None = None,
+) -> str | None:
+    """Pick the donation-date window start for a sync run.
+
+    Three inputs, most specific first:
+      * ``since``      explicit `--since YYYY-MM-DD`;
+      * the newest LaunchGood Donation already in ERPNext (the **cursor**) — the
+        day after it is the earliest date that could be missing.  This is what
+        makes a repeat run catch up after an outage: a fixed ``--since-days``
+        window would silently drop donations older than the window (the Dec 2026
+        incident: timer dead 16 days, window only 14 days);
+      * ``since_days`` the fixed lookback, used when ERPNext has no LaunchGood
+        rows yet or the cursor read fails.
+
+    The cursor can only make the window *wider*, never narrower — a backfill
+    `--since 2020-01-01` still wins when it is earlier.
+    """
+    if since:
+        return since
+    window = None
+    if since_days is not None:
+        day = today or datetime.date.today()
+        window = (day - datetime.timedelta(days=since_days)).isoformat()
+    cursor = _launchgood_cursor_start(frappe)
+    if cursor and window:
+        return min(cursor, window)
+    return cursor or window
+
+
+def _launchgood_cursor_start(frappe: FrappeClient) -> str | None:
+    """Day after the newest LaunchGood Donation creation (None if none/failed)."""
+    try:
+        rows = frappe.get_list(
+            "Donation",
+            fields=["creation"],
+            filters=[["Donation", "source", "=", "LaunchGood"]],
+            order_by="creation desc",
+            page_length=1,
+        )
+    except FrappeError:
+        return None
+    if not rows or not rows[0].get("creation"):
+        return None
+    raw = str(rows[0]["creation"]).strip().replace("T", " ")[:10]
+    try:
+        newest = datetime.date.fromisoformat(raw)
+    except ValueError:
+        return None
+    # Donations are filtered by donation_date while `creation` is the import
+    # time; a gift donated late on one evening is created the next morning, so
+    # step back a day.  Overlapping is free — re-scanning is idempotent, and
+    # missing a gift is not.
+    return (newest - datetime.timedelta(days=1)).isoformat()
+
+
 def _cmd_sync(args: argparse.Namespace) -> int:
     cfg = load_config()
     setup_logging(cfg)
@@ -511,9 +571,7 @@ def _cmd_sync(args: argparse.Namespace) -> int:
         api_key=cfg.settings.erpnext_api_key,
         api_secret=cfg.settings.erpnext_api_secret.get_secret_value(),
     )
-    date_from = args.since
-    if args.since_days is not None:
-        date_from = (datetime.date.today() - datetime.timedelta(days=args.since_days)).isoformat()
+    date_from = resolve_date_from(frappe, since=args.since, since_days=args.since_days)
     log.info(
         "launchgood_sync_start",
         campaigns=args.campaign_id,
