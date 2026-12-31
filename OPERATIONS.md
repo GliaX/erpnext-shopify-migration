@@ -214,6 +214,25 @@ the guard first (`glia-sync-launchgood-health`) and re-arm the timer
 (`systemctl --user start glia-launchgood-sync.timer`) after every courage
 reboot.
 
+### Making the timer survive a reboot (system scope)
+
+The ecryptfs home (`/home/orangey`) is only mounted at login (`pam_ecryptfs`),
+and the user timers live inside it — so after a reboot `systemd --user` starts
+before the home exists and never loads them. The fix is a **system-scope**
+timer that waits for the home, then re-arms orangey's user timers:
+
+- Unit files: `/var/tmp/glia-system-units/glia-launchgood-rearm.{service,timer}`
+  (unencrypted, persistent; the service touches them each run so tmpfiles
+  does not age them out).
+- Symlinks (root): `/etc/systemd/system/glia-launchgood-rearm.{service,timer}`
+  + `/etc/systemd/system/timers.target.wants/glia-launchgood-rearm.timer`.
+  Created with `sudo systemctl link <file>` + `sudo systemctl enable --now`.
+- Behaviour: `OnBootSec=2min`, then every 10 min; it waits up to 10 min for
+  `mountpoint -q /home/orangey`, then `systemctl --user --machine=orangey@.host
+  start` each timer that is not active.
+- Verified 2026-12-31: stopping both user timers and running
+  `sudo systemctl start glia-launchgood-rearm.service` brings them back.
+
 ### Incident 2026-12-03 — 51+ missing donations (OpenProject #1299)
 
 Two independent causes, both in this repo:
